@@ -39,6 +39,7 @@ type Room struct {
 	StorageExternal string
 
 	MountsWhitelist []string
+	MountsUseBinds  bool
 
 	InstanceName    string
 	InstanceUrl     *url.URL
@@ -127,6 +128,11 @@ func (Room) Init(cmd *cobra.Command) error {
 
 	cmd.PersistentFlags().StringSlice("mounts.whitelist", []string{}, "whitelisted public mounts for containers")
 	if err := viper.BindPFlag("mounts.whitelist", cmd.PersistentFlags().Lookup("mounts.whitelist")); err != nil {
+		return err
+	}
+
+	cmd.PersistentFlags().Bool("mounts.use_binds", false, "pass mounts to docker as HostConfig.Binds instead of HostConfig.Mounts, for docker API proxies that only allow binds")
+	if err := viper.BindPFlag("mounts.use_binds", cmd.PersistentFlags().Lookup("mounts.use_binds")); err != nil {
 		return err
 	}
 
@@ -233,6 +239,7 @@ func (s *Room) Set() {
 		s.StorageEnabled = false
 	}
 
+	s.MountsUseBinds = viper.GetBool("mounts.use_binds")
 	s.MountsWhitelist = viper.GetStringSlice("mounts.whitelist")
 	for _, path := range s.MountsWhitelist {
 		path = filepath.Clean(path)

@@ -68,3 +68,13 @@ NEKO_ROOMS_MOUNTS_WHITELIST: "/home /media"
 You can mount any path within your whitelisted path. Meaning, if you whitelisted `/home` folder you can selectively mount path e.g. `/home/ubuntu` to a room.
 
 **NOTICE:** You could whitelist all paths on your system with `/`. From security perspective, this solution is *strongly discouraged*.
+
+## Binds instead of mounts
+
+Rooms get their storage as bind mounts in `HostConfig.Mounts`. Some Docker API proxies only allow and check bind mounts in `HostConfig.Binds`. For those, set:
+
+```yaml
+NEKO_ROOMS_MOUNTS_USE_BINDS: "true"
+```
+
+With binds, Docker creates a missing host path as `root:root` instead of failing. Private and template paths are created by neko-rooms before the room starts, but a whitelisted public path that does not exist ends up owned by root.

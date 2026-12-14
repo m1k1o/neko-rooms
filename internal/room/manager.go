@@ -490,6 +490,7 @@ func (manager *RoomManagerCtx) Create(ctx context.Context, settings types.RoomSe
 
 	paths := map[string]bool{}
 	mounts := []dockerMount.Mount{}
+	binds := []string{}
 	for _, mount := range settings.Mounts {
 		// ignore duplicates
 		if _, ok := paths[mount.ContainerPath]; ok {
@@ -553,6 +554,16 @@ func (manager *RoomManagerCtx) Create(ctx context.Context, settings types.RoomSe
 			}
 		default:
 			return "", fmt.Errorf("unknown mount type %q", mount.Type)
+		}
+
+		if manager.config.MountsUseBinds {
+			mode := "rw"
+			if readOnly {
+				mode = "ro"
+			}
+			binds = append(binds, fmt.Sprintf("%s:%s:%s,rprivate", hostPath, containerPath, mode))
+			paths[mount.ContainerPath] = true
+			continue
 		}
 
 		mounts = append(mounts,
@@ -656,6 +667,8 @@ func (manager *RoomManagerCtx) Create(ctx context.Context, settings types.RoomSe
 		ShmSize: settings.Resources.ShmSize,
 		// Mounts specs used by the container
 		Mounts: mounts,
+		// Bind mounts used by the container, when mounts.use_binds is enabled
+		Binds: binds,
 		// Resources contains container's resources (cgroups config, ulimits...)
 		Resources: dockerContainer.Resources{
 			CPUShares:      settings.Resources.CPUShares,
